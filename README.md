@@ -15,7 +15,9 @@ São 8 fases, cada uma com um subgênero do metal:
 
 ## Como jogar
 
-- **Celular:** botões na tela para andar, pular e atacar.
-- **Computador:** setas ou A/D para andar, Espaço/W para pular, J/X para atacar, P para pausar e M para ligar/desligar o som.
+- **Celular:** botões na tela para andar, pular, atacar e usar o golpe especial ⚡ de raio e fogo (recarga de 3 segundos).
+- **Computador:** setas ou A/D para andar, Espaço/W para pular, J/X para atacar, K/L para o golpe especial de raio e fogo, P para pausar e M para ligar/desligar os efeitos sonoros.
+
+A trilha temporária é uma playlist do Deezer embarcada no site; se o navegador bloquear o autoplay, aperte o play no player e ative o modo aleatório nele.
 
 Colete as palhetas rúnicas, derrote o chefão guardião de cada fase e atravesse o portal para desbloquear a próxima.
