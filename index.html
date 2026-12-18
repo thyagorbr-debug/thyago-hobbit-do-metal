@@ -917,7 +917,7 @@
     }
     else if (e.code==="KeyM"){ Sound.setOn(!Sound.on); }
     else if ((e.code==="ShiftLeft"||e.code==="ShiftRight") && state==="playing" && player.dashCd<=0){
-      player.dashT = 0.18; player.dashCd = 1.1; Sound.jump();
+      player.dashT = 0.18; player.dashCd = 1.1; if(Sound.ensure()) Sound.noise(Sound.ctx.currentTime,0.18,0.25,900,"bandpass",Sound.sfxGain);
     }
     else if (e.code==="Enter"){
       e.preventDefault(); /* Enter não reativa botão focado no meio do jogo */
