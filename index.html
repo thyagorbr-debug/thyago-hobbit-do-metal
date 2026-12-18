@@ -342,7 +342,7 @@
       <button class="btn secondary" id="menuSoundBtn" type="button">♪ Efeitos: ligados</button>
       <p class="controls-summary">
         <kbd>←</kbd><kbd>→</kbd> ou <kbd>A</kbd><kbd>D</kbd> andar &nbsp;·&nbsp;
-        <kbd>Espaço</kbd>/<kbd>W</kbd> pular &nbsp;·&nbsp;
+        <kbd>Espaço</kbd>/<kbd>W</kbd> pular (2× = pulo duplo) &nbsp;·&nbsp; <kbd>Shift</kbd> dash &nbsp;·&nbsp;
         <kbd>J</kbd>/<kbd>X</kbd> atacar &nbsp;·&nbsp;
         <kbd>K</kbd>/<kbd>L</kbd> especial de raio e fogo ⚡ (recarrega em 3s) &nbsp;·&nbsp; <kbd>M</kbd> efeitos<br>
         No celular, use os botões na tela. Você tem <b>5 corações</b> em cada fase
@@ -572,7 +572,7 @@
       this.tone(69,t,0.2,"triangle",0.15); this.tone(76,t+0.12,0.3,"triangle",0.15); },
     /* ---- trilha: riff por subgênero ---- */
     startMusic:function(){
-      return; /* trilha temporária = playlist do Deezer; só os efeitos tocam aqui */
+      /* trilha própria gerada por subgênero (sem depender do Deezer) */
       if (!this.ensure()) return;
       this.stopMusic();
       this.step=0; this.nextTime=this.ctx.currentTime+0.06;
@@ -591,8 +591,12 @@
         var t=this.nextTime, s=this.step, pat=cfg.pattern;
         var note=pat[s % pat.length];
         if (note!==null && note!==undefined){
-          this.tone(cfg.root+12+note, t, stepDur*0.92, cfg.wave, 0.5, this.musicGain);
-          this.tone(cfg.root+note, t, stepDur*0.95, "triangle", 0.55, this.musicGain);
+          this.tone(cfg.root+12+note, t, stepDur*0.92, cfg.wave, 0.42, this.musicGain);
+          this.tone(cfg.root+19+note, t, stepDur*0.92, cfg.wave, 0.22, this.musicGain);
+          this.tone(cfg.root+note, t, stepDur*0.95, "triangle", 0.5, this.musicGain);
+          this.tone(cfg.root-12+note, t, stepDur*0.98, "sine", 0.6, this.musicGain);
+          if (Math.floor(s/pat.length)%2===1 && s%4===0)
+            this.tone(cfg.root+24+note, t, stepDur*1.8, "square", 0.10, this.musicGain);
         }
         var beat = cfg.theme==="doom" ? s : Math.floor(s/2);
         if (s % (cfg.theme==="doom"?1:2) === 0){
@@ -743,7 +747,7 @@
       x:90, y:GROUND_Y-62, w:38, h:62, vx:0, vy:0, facing:1,
       grounded:false, coyote:0, jumpBuffer:0, walkCycle:0,
       hearts:MAX_HEARTS, invuln:0, attackT:0, attackCd:0, swingId:0, specialCd:0, specialT:0,
-      safeX:90, safeY:GROUND_Y-62, safeTimer:0, hurtT:0, standPlat:null
+      safeX:90, safeY:GROUND_Y-62, safeTimer:0, hurtT:0, standPlat:null, jumps:0, dashCd:0, dashT:0, combo:0
     };
     enemies = level.enemySpots.map(function(s){
       return { x:s.x, y:GROUND_Y-(s.brute?58:48), w:s.brute?50:42, h:s.brute?58:48,
@@ -909,6 +913,9 @@
       else if (state==="paused") resumeGame();
     }
     else if (e.code==="KeyM"){ Sound.setOn(!Sound.on); }
+    else if ((e.code==="ShiftLeft"||e.code==="ShiftRight") && state==="playing" && player.dashCd<=0){
+      player.dashT = 0.18; player.dashCd = 1.1; Sound.jump();
+    }
     else if (e.code==="Enter"){
       e.preventDefault(); /* Enter não reativa botão focado no meio do jogo */
       var focused = document.activeElement;
@@ -1149,8 +1156,10 @@
 
     player.coyote = player.grounded ? 0.11 : Math.max(0, player.coyote - dt);
     player.jumpBuffer = Math.max(0, player.jumpBuffer - dt);
-    if (player.jumpBuffer > 0 && (player.grounded || player.coyote > 0)){
-      player.vy = -JUMP_VEL * c.jumpMul; player.grounded = false; player.coyote = 0;
+    if (player.grounded) player.jumps = 0;
+    if (player.jumpBuffer > 0 && (player.grounded || player.coyote > 0 || player.jumps < 1)){
+      if (!player.grounded && player.coyote <= 0) player.jumps++;
+      player.vy = -JUMP_VEL * c.jumpMul * (player.jumps ? 0.88 : 1); player.grounded = false; player.coyote = 0;
       player.jumpBuffer = 0; player.standPlat = null;
       Sound.jump();
       spawnParticles(player.x+19, player.y+player.h, 7, ["#cdb59a","#8a6a4a"], 90, 0.4, 3.5, 260);
@@ -1162,6 +1171,9 @@
     if (player.attackT > 0) player.attackT -= dt;
     if (player.specialCd > 0) player.specialCd = Math.max(0, player.specialCd - dt);
     if (player.specialT > 0) player.specialT -= dt;
+    if (player.dashCd > 0) player.dashCd -= dt;
+    if (player.dashT > 0){ player.dashT -= dt; player.vx = player.facing * 620; player.invuln = Math.max(player.invuln, 0.05);
+      spawnParticles(player.x+19, player.y+31, 2, [c.accent,"#f7ead2"], 60, 0.3, 3, 0); }
     bolts = bolts.filter(function(b){ b.life -= dt; return b.life > 0; });
 
     player.x += player.vx * dt;
@@ -1222,7 +1234,7 @@
         if (!en.alive || en.lastSwing === player.swingId) return;
         if (overlap(hit, en)){
           en.lastSwing = player.swingId;
-          en.hp--; en.hitFlash = 0.22;
+          player.combo++; en.hp -= (player.combo % 3 === 0 ? 2 : 1); en.hitFlash = 0.22;
           en.x += player.facing * (en.isBoss ? 10 : 26);
           en.x = Math.max(en.min - 10, Math.min(en.max + 10, en.x));
           Sound.hitEnemy();
@@ -1251,7 +1263,15 @@
     }
 
     allFoes().forEach(function(en){
-      if (en.alive && overlap(player, en)) hurtPlayer(en.x + en.w/2);
+      if (!en.alive || !overlap(player, en)) return;
+      if (player.vy > 120 && player.y + player.h - en.y < 26){
+        en.hp--; en.hitFlash = 0.22; player.vy = -560; player.jumps = 0;
+        Sound.hitEnemy();
+        spawnParticles(en.x+en.w/2, en.y+6, 12, ["#ffd97a","#f7ead2"], 200, 0.4, 4, 420);
+        if (en.hp <= 0){ en.alive = false; Sound.enemyDie();
+          addFloater(en.x+en.w/2, en.y-8, "Pisão! " + (en.isBoss ? c.bossName : (en.brute ? c.bruteName : c.enemyName)) + " derrotado!", "#ffd97a"); }
+        updateHud();
+      } else hurtPlayer(en.x + en.w/2);
     });
     if (state !== "playing") return;
 
