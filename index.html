@@ -2538,5 +2538,45 @@
   requestAnimationFrame(frame);
 })();
 </script>
+<script>
+/* Melhoria 2026-12-18: salvamento, Continuar e checkpoint de meio de fase */
+(function(){
+  var KEY="hobbitMetalSaveV1", ckpt=null, ckptUsed=false;
+  function save(){ try{ localStorage.setItem(KEY, JSON.stringify({unlocked:unlockedCount, completed:completed})); }catch(e){} }
+  function load(){ try{ var d=JSON.parse(localStorage.getItem(KEY)||"null"); if(d){ unlockedCount=Math.max(1,Math.min(8,d.unlocked||1)); completed=d.completed||{}; } }catch(e){} }
+  load();
+  var play=document.getElementById("playBtn");
+  if(play && unlockedCount>1){
+    var next=0; for(var i=0;i<8;i++){ if(i<unlockedCount && !completed[i]) next=i; }
+    var b=document.createElement("button"); b.className="btn"; b.type="button";
+    b.textContent="⏵ Continuar — Fase "+(next+1);
+    b.onclick=function(){ startGame(next); };
+    play.parentNode.insertBefore(b, play.nextSibling);
+    play.textContent="▶ Rejogar a Fase 1 — Heavy Metal";
+  }
+  if(typeof refreshMenu==="function") refreshMenu();
+  var _end=endGame;
+  endGame=function(won){
+    if(!won && ckpt && ckpt.level===currentLevel && !ckptUsed){
+      ckptUsed=true; player.hearts=MAX_HEARTS; player.x=ckpt.x; player.y=GROUND_Y-62;
+      player.vx=0; player.vy=0; player.invuln=2; player.safeX=ckpt.x; player.safeY=GROUND_Y-62;
+      if(typeof updateHud==="function") updateHud();
+      if(typeof showToast==="function") showToast("⚑ Checkpoint! Você revive no meio da fase.",3000);
+      return;
+    }
+    _end(won); if(won) save();
+  };
+  var _start=startGame;
+  startGame=function(idx){ ckpt=null; ckptUsed=false; _start(idx); };
+  setInterval(function(){
+    try{
+      if(state==="playing" && level && player && !ckpt && player.x>level.worldW*0.5){
+        ckpt={level:currentLevel,x:player.x};
+        if(typeof showToast==="function") showToast("⚑ Checkpoint alcançado!",2200);
+      }
+    }catch(e){}
+  },300);
+})();
+</script>
 </body>
 </html>
