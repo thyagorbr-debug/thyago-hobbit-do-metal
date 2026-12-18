@@ -1683,6 +1683,7 @@
       var off = -((camera.x*0.15) % bw);
       for (var bx=off-bw; bx<VIEW_W; bx+=bw) ctx.drawImage(bg, bx, 0, bw, VIEW_H);
     } else { drawSky(t); drawFar(t); }
+    if (bg && bg.complete && bg.naturalWidth) return; /* cenario pintado substitui colina/casas/arvores antigas */
 
     /* colina / faixa do meio */
     ctx.fillStyle = c.hill;
