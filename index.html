@@ -288,6 +288,7 @@
         <button class="touch-btn" id="btnRight" type="button" aria-label="Andar para a direita">▶<small>Andar</small></button>
       </div>
       <div class="touch-group">
+        <button class="touch-btn" id="btnDash" type="button" aria-label="Dash">💨<small>Dash</small></button>
         <button class="touch-btn special" id="btnSpecial" type="button" aria-label="Golpe especial de raio e fogo">⚡<small id="specialTouchLabel">Especial</small></button>
         <button class="touch-btn attack" id="btnAttack" type="button" aria-label="Atacar com a guitarra-machado">⚔<small>Atacar</small></button>
         <button class="touch-btn" id="btnJump" type="button" aria-label="Pular">▲<small>Pular</small></button>
@@ -949,6 +950,12 @@
                         function(){ touch.jumpHeld = false;
                                     if (state==="playing" && player.vy < -300) player.vy = -300; });
   bindTouch("btnAttack", function(){ pressAttack(); }, null);
+  bindTouch("btnDash", function(){
+    if (state==="playing" && player.dashCd<=0){
+      player.dashT = 0.18; player.dashCd = 1.1;
+      if(Sound.ensure()) Sound.noise(Sound.ctx.currentTime,0.18,0.25,900,"bandpass",Sound.sfxGain);
+    }
+  }, null);
   bindTouch("btnSpecial", function(){ pressSpecial(); }, null);
 
   /* ================= Fluxo ================= */

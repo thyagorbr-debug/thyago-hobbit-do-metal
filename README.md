@@ -1,23 +1,23 @@
-# Thyago, o Hobbit do Metal 🤟
+# Thyago, o Halfling do Metal 🤟
 
-Jogo de aventura 2D em que Thyago é um Hobbit de camisa verde, óculos, cavanhaque grisalho, pés grandes peludos e uma guitarra-machado.
+Jogo de aventura 2D em que Thyago é um halfling de camisa verde, óculos, cavanhaque grisalho, pés grandes peludos e uma guitarra-machado.
 
 São 8 fases, cada uma com um subgênero do metal:
 
-1. **Heavy Metal** — Vila da Forja
-2. **Power Metal** — Montanhas do Dragão
-3. **Folk / Viking Metal** — floresta e navio viking
-4. **Thrash Metal** — cidade em chamas
-5. **Doom Metal** — pântano sob a lua
-6. **Death Metal** — catacumbas
-7. **Black Metal** — reino gelado
-8. **Progressive Metal** — Torre do Tempo
+1. **Heavy Metal** — Vila da Forja (Gromm, o Goblin da Forja)
+2. **Power Metal** — Montanhas do Dragão (Ignivar, o Dragão Ancião)
+3. **Folk / Viking Metal** — Floresta e navio viking (Jarl Ragnar, o Troll-Rei)
+4. **Thrash Metal** — Cidade em chamas (Vex, o Carrasco de Aço)
+5. **Doom Metal** — Pântano sob a lua (Morgath, o Gigante do Pântano)
+6. **Death Metal** — Catacumbas (Necrothor, o Rei dos Ossos)
+7. **Black Metal** — Reino gelado (Frostmaw, o Rei Gelado)
+8. **Progressive Metal** — Torre do Tempo (Chronovore, o Devorador de Tempos)
 
 ## Como jogar
 
-- **Celular:** botões na tela para andar, pular, atacar e usar o golpe especial ⚡ de raio e fogo (recarga de 3 segundos).
-- **Computador:** setas ou A/D para andar, Espaço/W para pular, J/X para atacar, K/L para o golpe especial de raio e fogo, P para pausar e M para ligar/desligar os efeitos sonoros.
+- **Celular:** botões na tela para andar, pular (2× = pulo duplo), atacar, dash 💨 e golpe especial ⚡ de raio e fogo (recarga de 6 segundos).
+- **Computador:** setas ou A/D para andar, Espaço/W para pular (2× = pulo duplo), J/X para atacar, Shift para dash, K/L para o especial, P para pausar e M para ligar/desligar os sons.
 
-A trilha temporária é uma playlist do Deezer embarcada no site; se o navegador bloquear o autoplay, aperte o play no player e ative o modo aleatório nele.
+Colete as 15 palhetas rúnicas de cada fase (completar todas restaura 1 coração), derrote o chefão guardião — cada um com padrão de ataque próprio — e atravesse o portal para desbloquear a próxima fase. Trilha e efeitos são gerados por código (WebAudio), um riff para cada subgênero.
 
-Colete as palhetas rúnicas, derrote o chefão guardião de cada fase e atravesse o portal para desbloquear a próxima.
+Jogue: https://thyagorbr-debug.github.io/thyago-hobbit-do-metal/
