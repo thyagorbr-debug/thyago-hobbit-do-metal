@@ -376,12 +376,19 @@
 
   /* ================= Constantes do mundo ================= */
   var VIEW_W = 960, VIEW_H = 540, GROUND_Y = 470;
-  var GRAVITY = 1850, MOVE_SPEED = 272, JUMP_VEL = 745;
+  /* Etapa 4: parâmetros de balanceamento centralizados — ajuste aqui */
+  var BALANCE = {
+    gravity:1850, moveSpeed:272, jumpVel:745,
+    attackDamage:1, attackTime:0.24, attackCooldown:0.40,
+    specialDamage:2, specialBossDamage:1, specialCooldown:6, specialRange:210,
+    hurtInvuln:2.0, stompBounce:560, comboEvery:3, comboDamage:2
+  };
+  var GRAVITY = BALANCE.gravity, MOVE_SPEED = BALANCE.moveSpeed, JUMP_VEL = BALANCE.jumpVel;
   var DIFFS=[{n:"Fácil",hearts:7,sp:0.8},{n:"Normal",hearts:5,sp:1},{n:"Difícil",hearts:3,sp:1.25}];
   var diffIdx=1; try{ diffIdx=Math.min(2,Math.max(0,parseInt(localStorage.getItem("halflingDiff")||"1",10)||0)); }catch(e){}
   var MAX_HEARTS = DIFFS[diffIdx].hearts;               /* resistência aumentada (antes: 3 corações) */
-  var HURT_INVULN = 2.0;            /* invencibilidade após dano (antes: 1,3s) */
-  var SPECIAL_COOLDOWN = 6;         /* golpe especial liberado a cada 3 segundos */
+  var HURT_INVULN = BALANCE.hurtInvuln;            /* invencibilidade após dano (antes: 1,3s) */
+  var SPECIAL_COOLDOWN = BALANCE.specialCooldown;         /* golpe especial liberado a cada 3 segundos */
   var IMMORTAL = false;              /* MODO TEMPORÁRIO de imortalidade — remover depois! */
 
   /* Avatar do Thyago (recortes da folha enviada por ele, fundo limpo) */
@@ -848,10 +855,10 @@
     }
     addFloater(cx + player.facing*90, player.y-24, "⚡ Raio e fogo!", "#ffd97a");
     /* dano maior que o ataque normal, em área à frente */
-    var hit = { x: player.facing>0 ? cx : cx-210, y: player.y-42, w:210, h:128 };
+    var hit = { x: player.facing>0 ? cx : cx-BALANCE.specialRange, y: player.y-42, w:BALANCE.specialRange, h:128 };
     allFoes().forEach(function(en){
       if (!en.alive || !overlap(hit, en)) return;
-      en.hp -= (en.isBoss ? 1 : 2); en.hitFlash = 0.3;
+      en.hp -= (en.isBoss ? BALANCE.specialBossDamage : BALANCE.specialDamage); en.hitFlash = 0.3;
       en.x += player.facing * (en.isBoss ? 16 : 44);
       en.x = Math.max(en.min-10, Math.min(en.max+10, en.x));
       spawnParticles(en.x+en.w/2, en.y+en.h/2, 22, ["#6ee7ff","#ff7a2f","#ffd97a"], 300, 0.6, 5, 300);
@@ -876,7 +883,7 @@
   function pressAttack(){
     if (state!=="playing") return;
     if (player.attackCd<=0){
-      player.attackT = 0.24; player.attackCd = 0.40; player.swingId = ++swingSeq;
+      player.attackT = BALANCE.attackTime; player.attackCd = BALANCE.attackCooldown; player.swingId = ++swingSeq;
       Sound.attack();
     }
   }
@@ -1244,7 +1251,7 @@
         if (!en.alive || en.lastSwing === player.swingId) return;
         if (overlap(hit, en)){
           en.lastSwing = player.swingId;
-          player.combo++; en.hp -= (player.combo % 3 === 0 ? 2 : 1); en.hitFlash = 0.22;
+          player.combo++; en.hp -= (player.combo % BALANCE.comboEvery === 0 ? BALANCE.comboDamage : BALANCE.attackDamage); en.hitFlash = 0.22;
           en.x += player.facing * (en.isBoss ? 10 : 26);
           en.x = Math.max(en.min - 10, Math.min(en.max + 10, en.x));
           Sound.hitEnemy();
@@ -1275,7 +1282,7 @@
     allFoes().forEach(function(en){
       if (!en.alive || !overlap(player, en)) return;
       if (player.vy > 120 && player.y + player.h - en.y < 26){
-        en.hp--; en.hitFlash = 0.22; player.vy = -560; player.jumps = 0;
+        en.hp -= BALANCE.attackDamage; en.hitFlash = 0.22; player.vy = -BALANCE.stompBounce; player.jumps = 0;
         Sound.hitEnemy();
         spawnParticles(en.x+en.w/2, en.y+6, 12, ["#ffd97a","#f7ead2"], 200, 0.4, 4, 420);
         if (en.hp <= 0){ en.alive = false; Sound.enemyDie();
