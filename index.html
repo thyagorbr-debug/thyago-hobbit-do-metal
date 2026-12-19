@@ -330,8 +330,7 @@
         <kbd>Espaço</kbd>/<kbd>W</kbd> pular (2× = pulo duplo) &nbsp;·&nbsp; <kbd>Shift</kbd> dash &nbsp;·&nbsp;
         <kbd>J</kbd>/<kbd>X</kbd> atacar &nbsp;·&nbsp;
         <kbd>K</kbd>/<kbd>L</kbd> especial de raio e fogo ⚡ (recarrega em 6s) &nbsp;·&nbsp; <kbd>M</kbd> efeitos<br>
-        No celular, use os botões na tela. Você tem <b>5 corações</b> em cada fase
-        <span class="immortal-note">e o modo de imortalidade temporário está ativo (você não perde corações)</span> —
+        No celular, use os botões na tela. Você tem <b>corações conforme a dificuldade</b> (7 no Fácil, 5 no Normal, 3 no Difícil) —
         o portal só abre depois que o guardião cair!
       </p>
     </div>
@@ -389,8 +388,8 @@
   var diffIdx=1; try{ diffIdx=Math.min(2,Math.max(0,parseInt(localStorage.getItem("halflingDiff")||"1",10)||0)); }catch(e){}
   var MAX_HEARTS = DIFFS[diffIdx].hearts;               /* resistência aumentada (antes: 3 corações) */
   var HURT_INVULN = BALANCE.hurtInvuln;            /* invencibilidade após dano (antes: 1,3s) */
-  var SPECIAL_COOLDOWN = BALANCE.specialCooldown;         /* golpe especial liberado a cada 3 segundos */
-  var IMMORTAL = false;              /* MODO TEMPORÁRIO de imortalidade — remover depois! */
+  var SPECIAL_COOLDOWN = BALANCE.specialCooldown;         /* golpe especial: recarga definida em BALANCE */
+  var IMMORTAL = false;              /* imortalidade removida na Etapa 2 (19/12/2026) */
 
   /* Avatar do Thyago (recortes da folha enviada por ele, fundo limpo) */
   var SPRITES = {};
