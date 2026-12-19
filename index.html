@@ -630,6 +630,18 @@
     if(_sv){ unlockedCount=Math.max(1,Math.min(8,_sv.unlocked||1)); completed=_sv.completed||{}; } }catch(e){}
   var level = null;   // geometria da fase atual
   var player, enemies, boss, picks, heartPickup, particles, floaters, bolts, camera, elapsed, swingSeq, toastTimer, portalToastCd;
+  var projectiles = [];
+  /* Etapa 3: padrões próprios por chefão — ciclo, telegraph, investida, projétil */
+  var BOSS_AI = [
+    {cycle:3.8, tele:0.8, charge:2.2, proj:0, projSpeed:0,   projColor:"#f2b33d", label:"investida lenta e anunciada"},
+    {cycle:3.2, tele:0.55,charge:2.8, proj:1, projSpeed:300, projColor:"#ff7a2f", label:"investida + bola de fogo"},
+    {cycle:3.6, tele:0.7, charge:2.4, proj:1, projSpeed:240, projColor:"#a8d8ff", label:"machado arremessado"},
+    {cycle:2.4, tele:0.35,charge:3.6, proj:0, projSpeed:0,   projColor:"#e5484d", label:"investidas rápidas em sequência"},
+    {cycle:4.4, tele:1.0, charge:1.8, proj:1, projSpeed:170, projColor:"#9be15d", label:"impacto lento + onda de lama"},
+    {cycle:3.0, tele:0.5, charge:2.6, proj:2, projSpeed:280, projColor:"#c9a7ff", label:"dois ossos em leque"},
+    {cycle:3.4, tele:0.6, charge:2.5, proj:1, projSpeed:260, projColor:"#6ee7ff", label:"lança de gelo + investida"},
+    {cycle:2.8, tele:0.45,charge:3.0, proj:2, projSpeed:320, projColor:"#ffd97a", label:"combina investida e projéteis"}
+  ];
 
   function cfg(){ return LEVELS[currentLevel]; }
   function hash(n){ var s = Math.sin(n*127.1+311.7)*43758.5453; return s - Math.floor(s); }
@@ -738,7 +750,7 @@
     heartPickup = { x:level.heartSpot.x, y:level.heartSpot.y, taken:false };
     particles = []; floaters = []; bolts = [];
     camera = { x:0 };
-    elapsed = 0; swingSeq = 0; portalToastCd = 0;
+    elapsed = 0; swingSeq = 0; portalToastCd = 0; projectiles = [];
     $("hudPhaseTitle").textContent = "Fase " + (currentLevel+1) + " · " + c.genre;
     $("hudPhaseSub").textContent = c.place + " — derrote o guardião e chegue ao portal";
     bossNameEl.textContent = c.bossName;
@@ -1108,10 +1120,20 @@
         if (Math.abs(dist) < 460){
           en.dir = dist > 0 ? 1 : -1;
           sp = en.speed * (en.hp <= en.maxHp/2 ? 2.1 : 1.55); /* ferido = furioso */
-          en.atkT = (en.atkT===undefined ? 3.2 : en.atkT - dt);
-          if (en.atkT < -0.55) en.atkT = 3.4 - currentLevel*0.18;
-          if (en.atkT < 0) sp *= 3.1; /* investida do guardião */
-          else if (en.atkT < 0.45) sp *= 0.25; /* telegrafa o ataque */
+          var ai = BOSS_AI[currentLevel];
+          en.atkT = (en.atkT===undefined ? ai.cycle : en.atkT - dt);
+          if (en.atkT < -0.55){ en.atkT = ai.cycle * (en.hp <= en.maxHp/2 ? 0.8 : 1); en.fired = false; }
+          if (en.atkT < 0){
+            sp *= ai.charge; /* investida do guardião */
+            if (ai.proj && !en.fired){
+              en.fired = true;
+              for (var pi=0; pi<ai.proj; pi++){
+                projectiles.push({ x:en.x+en.w/2, y:en.y+26+pi*22, vx:en.dir*ai.projSpeed, vy:pi? -60:0, r:9, color:ai.projColor, life:2.6 });
+              }
+              Sound.hitEnemy();
+            }
+          }
+          else if (en.atkT < ai.tele) sp *= 0.2; /* telegrafa o ataque: para e anuncia */
         }
       }
       en.x += en.dir * sp * dt;
@@ -1125,6 +1147,12 @@
     elapsed += dt;
     if (portalToastCd > 0) portalToastCd -= dt;
 
+    projectiles = projectiles.filter(function(pr){
+      pr.life -= dt; pr.x += pr.vx*dt; pr.y += pr.vy*dt; pr.vy += 300*dt;
+      if (pr.life <= 0 || pr.y > GROUND_Y+10) return false;
+      if (overlap({x:pr.x-pr.r,y:pr.y-pr.r,w:pr.r*2,h:pr.r*2}, player)){ hurtPlayer(pr.x); return false; }
+      return true;
+    });
     var moveSpeed = MOVE_SPEED * c.speedMul;
     var left = keys.left || touch.left, right = keys.right || touch.right;
     var accel = player.grounded ? 2600 : 1700;
@@ -2534,6 +2562,12 @@
   }
 
   function drawParticlesAndFloaters(){
+    projectiles.forEach(function(pr){
+      ctx.globalAlpha = 0.95;
+      ellipse(pr.x - camera.x, pr.y, pr.r, pr.r, pr.color);
+      ellipse(pr.x - camera.x, pr.y, pr.r*0.45, pr.r*0.45, "#fff3d6");
+    });
+    ctx.globalAlpha = 1;
     particles.forEach(function(p){
       ctx.globalAlpha = Math.max(0, p.life/p.maxLife);
       ellipse(p.x - camera.x, p.y, p.size, p.size, p.color);
