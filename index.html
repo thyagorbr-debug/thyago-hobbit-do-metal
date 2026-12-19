@@ -2176,7 +2176,6 @@ $("playBtn").innerHTML = "▶&nbsp; Continuar";
       var _feet=en.y+en.h, _cx=sx+en.w/2;
       var _H=en.isBoss?124:(en.brute?86:68), _W=_H*_spr.naturalWidth/_spr.naturalHeight;
       var _bob=Math.abs(Math.sin(en.wobble))*3.5;
-      ellipse(_cx,_feet+3,en.w*0.42,6,"rgba(0,0,0,.35)");
       if(en.isBoss){
         var _ag=ctx.createRadialGradient(_cx,_feet-52,6,_cx,_feet-52,105);
         _ag.addColorStop(0,en.hp<=en.maxHp/2?"rgba(229,72,77,.42)":"rgba(232,147,60,.32)");
@@ -2203,7 +2202,6 @@ $("playBtn").innerHTML = "▶&nbsp; Continuar";
     var bob = floating ? 8 + Math.sin(en.wobble*0.8)*5 : Math.abs(Math.sin(en.wobble))*3.5;
     var cx = sx + en.w/2;
     var scale = en.isBoss ? 1.62 : (en.brute ? 1.16 : 1);
-    ellipse(cx, feetY+3, en.w*0.42, 6, "rgba(0,0,0,.35)");
     if (en.isBoss){ /* aura do guardião */
       var ag = ctx.createRadialGradient(cx, feetY-52, 6, cx, feetY-52, 96);
       var enraged = en.hp <= en.maxHp/2;
@@ -2429,9 +2427,7 @@ $("playBtn").innerHTML = "▶&nbsp; Continuar";
     var sx = p.x - camera.x, feetY = p.y + p.h;
     var cx = sx + p.w/2;
     var groundDist = Math.max(0, GROUND_Y - feetY);
-    ctx.globalAlpha = Math.max(0.12, 0.38 - groundDist*0.0012);
-    ellipse(cx, Math.min(feetY+4, GROUND_Y+5), 24, 6.5, "#000");
-    ctx.globalAlpha = 1;
+    
     if (p.invuln > 0 && state === "playing" && Math.floor(t*14) % 2 === 0) ctx.globalAlpha = 0.35;
 
     var moving = p.grounded && Math.abs(p.vx) > 30;
@@ -2584,9 +2580,7 @@ $("playBtn").innerHTML = "▶&nbsp; Continuar";
     if (!img || !img.complete || !img.naturalWidth){ drawPlayerVector(t); return; }
     var sx = p.x - camera.x, feetY = p.y + p.h, cx = sx + p.w/2;
     var groundDist = Math.max(0, GROUND_Y - feetY);
-    ctx.globalAlpha = Math.max(0.12, 0.38 - groundDist*0.0012);
-    ellipse(cx, Math.min(feetY+4, GROUND_Y+5), 26, 6.5, "#000");
-    ctx.globalAlpha = 1;
+    
     if (p.invuln > 0 && state === "playing" && Math.floor(t*14) % 2 === 0) ctx.globalAlpha = 0.4;
     var bob = moving ? Math.abs(Math.sin(p.walkCycle))*4 : (p.grounded ? Math.sin(t*2.4)*1.2 : 0);
     var h = key==="attack" ? 106 : 118;
