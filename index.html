@@ -239,23 +239,7 @@
     .special-box{ width:124px; }
   }
 
-  /* ---------- Playlist Deezer (temporária) ---------- */
-  .deezer-dock{
-    position:fixed; left:50%; transform:translateX(-50%); z-index:40;
-    bottom:calc(8px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
-    width:min(460px, calc(100vw - 16px));
-    background:rgba(24,14,22,.94); border:1px solid rgba(242,179,61,.45); border-radius:16px;
-    padding:7px 10px 9px; box-shadow:0 16px 40px rgba(0,0,0,.6); backdrop-filter:blur(4px);
-  }
-  .deezer-head{ display:flex; align-items:center; justify-content:space-between; gap:10px; }
-  .deezer-head p{ margin:0; font-size:12.5px; line-height:1.35; color:var(--muted); }
-  .deezer-head p b{ color:var(--ink); }
-  .deezer-toggle{ flex:none; background:#33202e; color:var(--ink); border:1px solid var(--line);
-    border-radius:99px; padding:6px 13px; font-size:12.5px; font-weight:800; min-height:32px; }
-  .deezer-dock iframe{ display:block; width:100%; height:82px; border:0; border-radius:10px; margin-top:7px; background:#121216; }
-  .deezer-dock.minimized iframe{ display:none; }
-  .deezer-dock.minimized{ width:min(340px, calc(100vw - 16px)); }
-</style>
+  </style>
 <link rel="manifest" href="manifest.json"><meta name="theme-color" content="#140a12"></head>
 <body>
 <main class="app">
@@ -385,17 +369,6 @@
       <button class="btn secondary" id="endMenuBtn" type="button">Voltar ao menu</button>
     </div>
   </div>
-</div>
-
-<!-- Playlist temporária do Deezer: toca no menu e durante o jogo -->
-<div class="deezer-dock" id="deezerDock">
-  <div class="deezer-head">
-    <p><b>♪ Playlist do jogo (Deezer)</b> — toque em ▶ para tocar; para ordem aleatória, ative o aleatório no player.</p>
-    <button class="deezer-toggle" id="deezerToggle" type="button" aria-expanded="true" aria-controls="deezerFrame">Minimizar</button>
-  </div>
-  <iframe id="deezerFrame" title="Playlist do Deezer — trilha temporária do jogo"
-    src="https://widget.deezer.com/widget/dark/playlist/8945005062?autoplay=true&shuffle=true"
-    allow="autoplay; encrypted-media; clipboard-write" allowfullscreen loading="eager"></iframe>
 </div>
 
 <script>
@@ -575,7 +548,7 @@
       this.tone(69,t,0.2,"triangle",0.15); this.tone(76,t+0.12,0.3,"triangle",0.15); },
     /* ---- trilha: riff por subgênero ---- */
     startMusic:function(){
-      /* trilha própria gerada por subgênero (sem depender do Deezer) */
+      /* trilha própria gerada por subgênero */
       if (!this.ensure()) return;
       this.stopMusic();
       this.step=0; this.nextTime=this.ctx.currentTime+0.06;
@@ -988,7 +961,6 @@
     if (Sound.on) Sound.startMusic();
     if(currentLevel===0) setTimeout(function(){ if(state==="playing") showToast("Tutorial: ←→ andar · Espaço pular (2× pulo duplo) · J atacar · Shift dash · pise nos inimigos!",4200); },4200);
     showToast(cfg().intro + (IMMORTAL ? " ∞ Imortal (temporário)." : ""), 3800);
-    if (window.innerWidth < 900 || window.innerHeight < 640) setDeezerMinimized(true);
   }
   function pauseGame(){ if (state==="playing"){ clearInputs(); state="paused"; setOverlays(); } }
   function resumeGame(){ if (state==="paused"){ state="playing"; setOverlays();
@@ -2631,31 +2603,6 @@
     v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, "rgba(10,4,10,.42)");
     ctx.fillStyle = v; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
   }
-
-  /* ================= Playlist Deezer (temporária) ================= */
-  var deezerDock = $("deezerDock"), deezerFrame = $("deezerFrame"), deezerToggle = $("deezerToggle");
-  function setDeezerMinimized(min){
-    deezerDock.classList.toggle("minimized", !!min);
-    deezerToggle.textContent = min ? "♪ Abrir player" : "Minimizar";
-    deezerToggle.setAttribute("aria-expanded", min ? "false" : "true");
-  }
-  deezerToggle.addEventListener("click", function(){
-    setDeezerMinimized(!deezerDock.classList.contains("minimized"));
-  });
-  /* Navegadores bloqueiam autoplay com som antes da 1ª interação: na primeira
-     interação com a página, recarrega o player pedindo autoplay (a menos que o
-     usuário já tenha clicado dentro do player). O aleatório é ativado no player. */
-  var deezerUserClicked = false, deezerRetried = false;
-  window.addEventListener("blur", function(){
-    if (document.activeElement === deezerFrame) deezerUserClicked = true;
-  });
-  function deezerAutoplayRetry(){
-    if (deezerRetried || deezerUserClicked) return;
-    deezerRetried = true;
-    deezerFrame.src = "https://widget.deezer.com/widget/dark/playlist/8945005062?autoplay=true&shuffle=true";
-  }
-  document.addEventListener("pointerdown", deezerAutoplayRetry, { once:false });
-  document.addEventListener("keydown", deezerAutoplayRetry);
 
   /* ================= Loop ================= */
   resizeView();
