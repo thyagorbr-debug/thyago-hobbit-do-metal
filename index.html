@@ -319,7 +319,8 @@
     </div>
 
     <div class="play-row">
-      <button class="btn" id="playBtn" type="button">▶&nbsp; Jogar a Fase 1 — Heavy Metal</button>
+      <button class="btn" id="playBtn" type="button">▶&nbsp; Continuar</button>
+        <button class="btn secondary" id="restartMenuBtn" type="button">↺&nbsp; Recomeçar</button>
       <button class="btn secondary" id="menuSoundBtn" type="button">♪ Efeitos: ligados</button>
       <button class="btn secondary" id="diffBtn" type="button">Dificuldade: Normal</button>
       <p class="controls-summary">
@@ -819,10 +820,7 @@
     });
     var allDone = LEVELS.every(function(_, i){ return completed[i]; });
     var nextIdx = allDone ? 0 : Math.min(unlockedCount, 8) - 1;
-    $("playBtn").innerHTML = allDone
-      ? "▶&nbsp; Rejogar a Fase 1 — Heavy Metal"
-      : "▶&nbsp; " + (nextIdx===0 && !completed[0] ? "Jogar" : "Continuar") +
-        " a Fase " + (nextIdx+1) + " — " + LEVELS[nextIdx].genre;
+$("playBtn").innerHTML = "▶&nbsp; Continuar";
     $("playBtn").setAttribute("data-level", nextIdx);
   }
 
@@ -1062,6 +1060,7 @@
   $("playBtn").addEventListener("click", function(){
     startGame(parseInt($("playBtn").getAttribute("data-level")||"0",10));
   });
+  $("restartMenuBtn").addEventListener("click", function(){ startGame(0); });
   $("soundBtn").addEventListener("click", function(){ Sound.setOn(!Sound.on); });
   $("menuSoundBtn").addEventListener("click", function(){ Sound.setOn(!Sound.on);
   function updDiff(){ MAX_HEARTS=DIFFS[diffIdx].hearts; $("diffBtn").textContent="Dificuldade: "+DIFFS[diffIdx].n; }
@@ -2710,15 +2709,7 @@
   resizeView();
   resetGame();
   refreshMenu();
-  (function(){ var play=$("playBtn");
-    if(play && unlockedCount>1){
-      var next=0; for(var i=0;i<8;i++){ if(i<unlockedCount && !completed[i]) next=i; }
-      var b=document.createElement("button"); b.className="btn"; b.type="button";
-      b.textContent="⏵ Continuar — Fase "+(next+1);
-      b.addEventListener("click",function(){ startGame(next); });
-      play.parentNode.insertBefore(b,play.nextSibling);
-      play.textContent="▶ Rejogar a Fase 1 — Heavy Metal";
-    } })();
+
   updateSoundButtons();
   setOverlays();
   var last = performance.now();
