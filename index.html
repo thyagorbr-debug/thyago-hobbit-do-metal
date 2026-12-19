@@ -218,9 +218,8 @@
     .menu-avatar{ height:170px; }
     .menu-hero .game-title, .menu-hero .game-sub{ text-align:center; margin-left:auto; }
   }
-  .immortal-note{ color:#8fd694; font-weight:800; }
 
-  /* ---------- HUD: especial + imortal ---------- */
+  /* ---------- HUD: especial ---------- */
   .hud-left{ display:flex; flex-direction:column; gap:6px; align-items:flex-start; }
   .special-box{ flex-direction:column; align-items:stretch; gap:3px; min-height:0; padding:5px 10px 7px; width:132px; }
   .special-box .special-label{ font-size:11.5px; font-weight:800; letter-spacing:.04em; color:var(--muted); white-space:nowrap; }
@@ -229,8 +228,6 @@
   .special-track{ height:7px; border-radius:99px; background:rgba(0,0,0,.6); border:1px solid rgba(242,179,61,.4); overflow:hidden; }
   .special-fill{ height:100%; width:100%; border-radius:99px;
     background:linear-gradient(90deg,#6ee7ff,var(--gold),var(--ember)); transition:width .1s linear; }
-  .immortal-badge{ background:rgba(20,40,24,.72); border:1px solid rgba(143,214,148,.55); color:#b8eec0;
-    border-radius:99px; padding:3px 10px; font-size:11px; white-space:nowrap; font-weight:800; letter-spacing:.03em; }
   .touch-btn.special{ border-color:rgba(110,231,255,.8); }
   .touch-btn.cooling{ opacity:.45; }
   @media (max-width:560px){
@@ -329,7 +326,7 @@
         <kbd>←</kbd><kbd>→</kbd> ou <kbd>A</kbd><kbd>D</kbd> andar &nbsp;·&nbsp;
         <kbd>Espaço</kbd>/<kbd>W</kbd> pular (2× = pulo duplo) &nbsp;·&nbsp; <kbd>Shift</kbd> dash &nbsp;·&nbsp;
         <kbd>J</kbd>/<kbd>X</kbd> atacar &nbsp;·&nbsp;
-        <kbd>K</kbd>/<kbd>L</kbd> especial de raio e fogo ⚡ (recarrega em 6s) &nbsp;·&nbsp; <kbd>M</kbd> efeitos<br>
+        <kbd>K</kbd>/<kbd>L</kbd> especial de raio e fogo ⚡ (recarrega em 8s) &nbsp;·&nbsp; <kbd>M</kbd> efeitos<br>
         No celular, use os botões na tela. Você tem <b>corações conforme a dificuldade</b> (7 no Fácil, 5 no Normal, 3 no Difícil) —
         o portal só abre depois que o guardião cair!
       </p>
@@ -377,10 +374,14 @@
   /* ================= Constantes do mundo ================= */
   var VIEW_W = 960, VIEW_H = 540, GROUND_Y = 470;
   /* Etapa 4: parâmetros de balanceamento centralizados — ajuste aqui */
+  var BOSS_HP = [3,4,4,5,5,6,6,6]; /* Etapa 7.5 */
+  var TELEGRAPH_MIN = 0.4;         /* Etapa 7.7 */
+  var HITSTOP_MS = { enemy:50, boss:60 }; /* Etapa 7.8 */
+  var BOSS_RECOVER = { normal:1.0, furious:0.8 }; /* Etapa 7.6 */
   var BALANCE = {
     gravity:1850, moveSpeed:272, jumpVel:745,
     attackDamage:1, attackTime:0.24, attackCooldown:0.40,
-    specialDamage:2, specialBossDamage:1, specialCooldown:6, specialRange:210,
+    specialDamage:2, specialBossDamage:2, specialCooldown:8, specialRange:210,
     hurtInvuln:2.0, stompBounce:560, comboEvery:3, comboDamage:2
   };
   var GRAVITY = BALANCE.gravity, MOVE_SPEED = BALANCE.moveSpeed, JUMP_VEL = BALANCE.jumpVel;
@@ -389,7 +390,6 @@
   var MAX_HEARTS = DIFFS[diffIdx].hearts;               /* resistência aumentada (antes: 3 corações) */
   var HURT_INVULN = BALANCE.hurtInvuln;            /* invencibilidade após dano (antes: 1,3s) */
   var SPECIAL_COOLDOWN = BALANCE.specialCooldown;         /* golpe especial: recarga definida em BALANCE */
-  var IMMORTAL = false;              /* imortalidade removida na Etapa 2 (19/12/2026) */
 
   /* Avatar do Thyago (recortes da folha enviada por ele, fundo limpo) */
   var SPRITES = {};
@@ -630,14 +630,14 @@
 
   /* ================= Estado e progresso ================= */
   var state = "menu"; // menu | playing | paused | won | lost
-  var currentLevel = 0, unlockedCount = 1, completed = {};
-  var ckpt=null, ckptUsed=false;
-  function saveProgress(){ try{ localStorage.setItem("halflingMetalSaveV1", JSON.stringify({unlocked:unlockedCount, completed:completed})); }catch(e){} }
+  var currentLevel = 0, unlockedCount = 1, completed = {}, picksPerfect = {};
+  var ckpt=null, ckptUsed=false, arenaCkpt=false;
+  function saveProgress(){ try{ localStorage.setItem("halflingMetalSaveV1", JSON.stringify({unlocked:unlockedCount, completed:completed, picksPerfect:picksPerfect})); }catch(e){} }
   try{ var _sv=JSON.parse(localStorage.getItem("halflingMetalSaveV1")||"null");
-    if(_sv){ unlockedCount=Math.max(1,Math.min(8,_sv.unlocked||1)); completed=_sv.completed||{}; } }catch(e){}
+    if(_sv){ unlockedCount=Math.max(1,Math.min(8,_sv.unlocked||1)); completed=_sv.completed||{}; picksPerfect=_sv.picksPerfect||{}; } }catch(e){}
   var level = null;   // geometria da fase atual
   var player, enemies, boss, picks, heartPickup, particles, floaters, bolts, camera, elapsed, swingSeq, toastTimer, portalToastCd;
-  var projectiles = [];
+  var projectiles = []; var hitstop = 0, shakeT = 0;
   /* Etapa 3: padrões próprios por chefão — ciclo, telegraph, investida, projétil */
   var BOSS_AI = [
     {cycle:3.8, tele:0.8, charge:2.2, proj:0, projSpeed:0,   projColor:"#f2b33d", label:"investida lenta e anunciada"},
@@ -712,6 +712,7 @@
       }
       if (!seg) continue;
       var brute = (e % 4 === 3);
+      if (idx === 6) ex = Math.max(seg.x+220, Math.min(seg.x+seg.w-260, ex)); /* gelo: longe dos buracos */
       enemySpots.push({
         x:ex, min:Math.max(seg.x+36, ex-170), max:Math.min(seg.x+seg.w-86, ex+170),
         speed:(58 + idx*6 + rnd()*20) * c.enemySpeed * (brute?0.72:1),
@@ -744,14 +745,14 @@
       safeX:90, safeY:GROUND_Y-62, safeTimer:0, hurtT:0, standPlat:null, jumps:0, dashCd:0, dashT:0, combo:0
     };
     enemies = level.enemySpots.map(function(s){
-      return { x:s.x, y:GROUND_Y-(s.brute?58:48), w:s.brute?50:42, h:s.brute?58:48,
+      return { x:s.x, y:GROUND_Y-((currentLevel===1||currentLevel===6)&&!s.brute ? 118 : (s.brute?58:48)), w:s.brute?50:42, h:s.brute?58:48,
                min:s.min, max:s.max, speed:s.speed, hp:s.hp, maxHp:s.hp, brute:s.brute,
                dir:1, alive:true, hitFlash:0, lastSwing:-1, wobble:Math.random()*6.28, isBoss:false };
     });
     boss = { x:level.bossSpot.x, y:GROUND_Y-86, w:66, h:86,
              min:level.bossSpot.min, max:level.bossSpot.max,
              speed:(46 + currentLevel*5) * (c.theme==="doom"?0.55:1),
-             hp:c.bossHp, maxHp:c.bossHp, brute:true, dir:-1, alive:true,
+             hp:BOSS_HP[currentLevel], maxHp:BOSS_HP[currentLevel], brute:true, dir:-1, alive:true,
              hitFlash:0, lastSwing:-1, wobble:0, isBoss:true };
     picks = level.pickSpots.map(function(s){ return { x:s[0], y:s[1], taken:false, phase:Math.random()*6.28 }; });
     heartPickup = { x:level.heartSpot.x, y:level.heartSpot.y, taken:false };
@@ -800,7 +801,7 @@
     $("phaseGrid").innerHTML = LEVELS.map(function(p, i){
       var done = !!completed[i], open = i < unlockedCount;
       var cls = done ? "done" : (open ? "open" : "locked");
-      var status = done ? "✓ Concluída — rejogar" : (open ? "▶ Jogável agora" : lockSvg + "Bloqueada");
+      var status = done ? ("✓ Concluída — rejogar" + (picksPerfect[i] ? " · 🎸 15/15" : "")) : (open ? "▶ Jogável agora" : lockSvg + "Bloqueada");
       return '<button type="button" class="phase-card ' + cls + '" data-level="' + i + '"' +
         (open ? "" : " disabled") + ' aria-label="Fase ' + (i+1) + ', ' + p.genre + ', ' + p.place + '">' +
         '<span class="num">Fase ' + (i+1) + '</span>' +
@@ -858,7 +859,7 @@
     var hit = { x: player.facing>0 ? cx : cx-BALANCE.specialRange, y: player.y-42, w:BALANCE.specialRange, h:128 };
     allFoes().forEach(function(en){
       if (!en.alive || !overlap(hit, en)) return;
-      en.hp -= (en.isBoss ? BALANCE.specialBossDamage : BALANCE.specialDamage); en.hitFlash = 0.3;
+      en.hp -= BALANCE.specialDamage; hitstop = en.isBoss ? HITSTOP_MS.boss : HITSTOP_MS.enemy; shakeT = 0.12; en.hitFlash = 0.3;
       en.x += player.facing * (en.isBoss ? 16 : 44);
       en.x = Math.max(en.min-10, Math.min(en.max+10, en.x));
       spawnParticles(en.x+en.w/2, en.y+en.h/2, 22, ["#6ee7ff","#ff7a2f","#ffd97a"], 300, 0.6, 5, 300);
@@ -974,7 +975,7 @@
       function(el){ el.classList.remove("pressed"); });
   }
   function startGame(idx){
-    ckpt=null; ckptUsed=false;
+    ckpt=null; ckptUsed=false; arenaCkpt=false;
     if (typeof idx === "number") currentLevel = Math.max(0, Math.min(7, idx));
     clearInputs();
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
@@ -984,7 +985,7 @@
     Sound.ensure();
     if (Sound.on) Sound.startMusic();
     if(currentLevel===0) setTimeout(function(){ if(state==="playing") showToast("Tutorial: ←→ andar · Espaço pular (2× pulo duplo) · J atacar · Shift dash · pise nos inimigos!",4200); },4200);
-    showToast(cfg().intro + (IMMORTAL ? " ∞ Imortal (temporário)." : ""), 3800);
+    showToast(cfg().intro, 3800);
   }
   function pauseGame(){ if (state==="playing"){ clearInputs(); state="paused"; setOverlays(); } }
   function resumeGame(){ if (state==="paused"){ state="playing"; setOverlays();
@@ -1003,6 +1004,12 @@
     return m + ":" + (sec<10 ? "0" : "") + sec;
   }
   function endGame(won){
+    if(!won && arenaCkpt && boss.alive){
+      player.hearts=MAX_HEARTS; player.x=boss.min-140; player.y=GROUND_Y-62;
+      player.vx=0; player.vy=0; player.invuln=2; player.safeX=player.x; player.safeY=GROUND_Y-62;
+      boss.hp=boss.maxHp; boss.atkT=undefined; boss.recover=0; boss.x=level.bossSpot.x; projectiles=[];
+      updateHud(); showToast("⚑ De volta à arena! O guardião recuperou a vida.",3000); return;
+    }
     if(!won && ckpt && ckpt.level===currentLevel && !ckptUsed){
       ckptUsed=true; player.hearts=MAX_HEARTS; player.x=ckpt.x; player.y=GROUND_Y-62;
       player.vx=0; player.vy=0; player.invuln=2; player.safeX=ckpt.x; player.safeY=GROUND_Y-62;
@@ -1016,7 +1023,7 @@
     title.className = "end-title " + (won ? "win" : "lose");
     var isFinal = currentLevel === 7;
     if (won){
-      completed[currentLevel] = true;
+      completed[currentLevel] = true; if (picksTaken() === picks.length) picksPerfect[currentLevel] = true;
       if (currentLevel + 2 > unlockedCount) unlockedCount = Math.min(8, currentLevel + 2); saveProgress();
       Sound.win(); if (!isFinal) setTimeout(function(){ Sound.unlock(); }, 700);
       if (isFinal){
@@ -1089,7 +1096,7 @@
 
   function hurtPlayer(fromX){
     if (player.invuln > 0 || state !== "playing") return;
-    if (!IMMORTAL) player.hearts--;   /* imortalidade temporária: não perde coração */
+    player.hearts--;
     player.invuln = HURT_INVULN; player.hurtT = 0.35;
     player.vx = (player.x + player.w/2 < fromX ? -1 : 1) * 240;
     player.vy = -330; player.grounded = false; player.standPlat = null;
@@ -1101,7 +1108,6 @@
     spawnParticles(player.x+19, player.y+30, 12, ["#e5484d","#ff8a7a","#f7ead2"], 190, 0.55, 4, 500);
     updateHud();
     if (player.hearts <= 0) endGame(false);
-    else if (IMMORTAL) showToast("∞ Imortal (temporário): sem dano!", 1400);
     else showToast(player.hearts === 1 ? "Último coração! Cuidado, Thyago!" : "Ai! Restam " + player.hearts + " corações.", 1800);
   }
 
@@ -1110,6 +1116,9 @@
       ckpt={level:currentLevel,x:player.x}; showToast("⚑ Checkpoint alcançado!",2200);
     }
     var c = cfg();
+    if (state==="playing" && boss.alive && !arenaCkpt && player.x > boss.min - 160){
+      arenaCkpt = true; showToast("⚑ Checkpoint da arena! Se cair, volta daqui.",2600);
+    }
     particles = particles.filter(function(p){
       p.life -= dt; p.x += p.vx*dt; p.y += p.vy*dt; p.vy += p.gravity*dt;
       return p.life > 0;
@@ -1135,7 +1144,7 @@
           sp = en.speed * (en.hp <= en.maxHp/2 ? 2.1 : 1.55); /* ferido = furioso */
           var ai = BOSS_AI[currentLevel];
           en.atkT = (en.atkT===undefined ? ai.cycle : en.atkT - dt);
-          if (en.atkT < -0.55){ en.atkT = ai.cycle * (en.hp <= en.maxHp/2 ? 0.8 : 1); en.fired = false; }
+          if (en.atkT < -0.55){ en.atkT = ai.cycle * (en.hp <= en.maxHp/2 ? 0.8 : 1); en.fired = false; en.recover = en.hp <= en.maxHp/2 ? BOSS_RECOVER.furious : BOSS_RECOVER.normal; }
           if (en.atkT < 0){
             sp *= ai.charge; /* investida do guardião */
             if (ai.proj && !en.fired){
@@ -1146,9 +1155,10 @@
               Sound.hitEnemy();
             }
           }
-          else if (en.atkT < ai.tele) sp *= 0.2; /* telegrafa o ataque: para e anuncia */
+          else if (en.atkT < Math.max(ai.tele, TELEGRAPH_MIN)) sp *= 0.2; /* telegrafa o ataque: para e anuncia */
         }
       }
+      if (en.isBoss && en.recover > 0){ en.recover -= dt; sp = 0; if (Math.random() < dt*3) addFloater(en.x+en.w/2, en.y-16, "💨", "#cfe8ff"); }
       en.x += en.dir * sp * dt;
       if (en.x < en.min){ en.x = en.min; en.dir = 1; }
       if (en.x > en.max){ en.x = en.max; en.dir = -1; }
@@ -1177,7 +1187,7 @@
       else if (player.vx < 0) player.vx = Math.min(0, player.vx + fric*dt);
     }
 
-    player.coyote = player.grounded ? 0.11 : Math.max(0, player.coyote - dt);
+    player.coyote = player.grounded ? (currentLevel===6 ? 0.132 : 0.11) : Math.max(0, player.coyote - dt);
     player.jumpBuffer = Math.max(0, player.jumpBuffer - dt);
     if (player.grounded) player.jumps = 0;
     if (player.jumpBuffer > 0 && (player.grounded || player.coyote > 0 || player.jumps < 1)){
@@ -1237,14 +1247,13 @@
     } else player.safeTimer = 0;
 
     if (player.y > VIEW_H + 130){
-      if (!IMMORTAL) player.hearts--;
+      player.hearts--;
       Sound.hurt();
       updateHud();
       if (player.hearts <= 0){ endGame(false); return; }
       player.x = player.safeX; player.y = player.safeY - 4;
       player.vx = 0; player.vy = 0; player.invuln = HURT_INVULN;
-      showToast(IMMORTAL ? "Caiu no buraco! ∞ Imortal (temporário): sem dano."
-        : "Caiu no buraco! Restam " + player.hearts + (player.hearts===1 ? " coração." : " corações."), 2000);
+      showToast("Caiu no buraco! Restam " + player.hearts + (player.hearts===1 ? " coração." : " corações."), 2000);
     }
 
     /* ataque da guitarra-machado */
@@ -1257,7 +1266,7 @@
         if (!en.alive || en.lastSwing === player.swingId) return;
         if (overlap(hit, en)){
           en.lastSwing = player.swingId;
-          player.combo++; en.hp -= (player.combo % BALANCE.comboEvery === 0 ? BALANCE.comboDamage : BALANCE.attackDamage); en.hitFlash = 0.22;
+          player.combo++; hitstop = en.isBoss ? HITSTOP_MS.boss : HITSTOP_MS.enemy; shakeT = 0.12; en.hp -= (player.combo % BALANCE.comboEvery === 0 ? BALANCE.comboDamage : BALANCE.attackDamage); en.hitFlash = 0.22;
           en.x += player.facing * (en.isBoss ? 10 : 26);
           en.x = Math.max(en.min - 10, Math.min(en.max + 10, en.x));
           Sound.hitEnemy();
@@ -1288,7 +1297,7 @@
     allFoes().forEach(function(en){
       if (!en.alive || !overlap(player, en)) return;
       if (player.vy > 120 && player.y + player.h - en.y < 26){
-        en.hp -= BALANCE.attackDamage; en.hitFlash = 0.22; player.vy = -BALANCE.stompBounce; player.jumps = 0;
+        en.hp -= BALANCE.attackDamage; hitstop = en.isBoss ? HITSTOP_MS.boss : HITSTOP_MS.enemy; shakeT = 0.12; en.hitFlash = 0.22; player.vy = -BALANCE.stompBounce; player.jumps = 0;
         Sound.hitEnemy();
         spawnParticles(en.x+en.w/2, en.y+6, 12, ["#ffd97a","#f7ead2"], 200, 0.4, 4, 420);
         if (en.hp <= 0){ en.alive = false; Sound.enemyDie();
@@ -2627,6 +2636,8 @@
   }
 
   function render(t){
+    ctx.save();
+    if (shakeT > 0) ctx.translate((Math.random()-0.5)*6, (Math.random()-0.5)*4);
     drawBackground(t);
     drawGround(t);
     drawPlatforms(t);
@@ -2649,6 +2660,7 @@
     var v = ctx.createRadialGradient(VIEW_W/2, VIEW_H/2, VIEW_H*0.55, VIEW_W/2, VIEW_H/2, VIEW_H*1.05);
     v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, "rgba(10,4,10,.42)");
     ctx.fillStyle = v; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+    ctx.restore();
   }
 
   /* ================= Loop ================= */
@@ -2668,8 +2680,11 @@
   setOverlays();
   var last = performance.now();
   function frame(now){
-    var dt = Math.min(0.033, (now - last)/1000);
+    var rawDt = Math.min(0.033, (now - last)/1000);
     last = now;
+    var dt = rawDt;
+    if (hitstop > 0){ hitstop -= rawDt*1000; dt = 0; }
+    if (shakeT > 0) shakeT -= rawDt;
     update(dt, now/1000);
     render(now/1000);
     requestAnimationFrame(frame);
